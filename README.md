@@ -46,13 +46,13 @@ Exit codes: `0` ok, `1` git or IO error, `2` bad usage.
 ## Example report
 
 ```markdown
-### a1b2c3d \u2014 2025-03-04 \u2014 fix(auth): refresh cookie on 401 (#412)
+### a1b2c3d — 2025-03-04 — fix(auth): refresh cookie on 401 (#412)
 
 **Why:** Refresh cookie on 401 (fixes: "Session cookie not refreshed after login")
 
 - Author: Ada Lovelace <ada@example.com>
-- PR [412](https://github.com/acme/app/pull/412) \u2014 Refresh cookie on 401
-- Issue [87](https://github.com/acme/app/issues/87) \u2014 Session cookie not refreshed after login (closed)
+- PR [412](https://github.com/acme/app/pull/412) — Refresh cookie on 401
+- Issue [87](https://github.com/acme/app/issues/87) — Session cookie not refreshed after login (closed)
 - Hunk `@@ -38,6 +38,9 @@`
 
 Confidence: high
@@ -69,14 +69,14 @@ The report also ends with **where these lines first appeared**: for each line in
 ```markdown
 ## Where these lines first appeared
 
-- line 5: `const line5 = "refreshed";` \u2014 c0c5d3f, 2025-03-04, "fix: refresh cookie (fixes #7)"
+- line 5: `const line5 = "refreshed";` — c0c5d3f, 2025-03-04, "fix: refresh cookie (fixes #7)"
 ```
 
 ## How it gets the "why"
 
-1. `git log -L <start>,<end>:<file>` \u2014 every commit that touched exactly those lines, renames and line drift handled by git.
-2. `git show -s --format=%B <sha>` \u2014 the commit body, for `Fixes #123` references.
-3. GitHub API \u2014 the PR (from a `(#412)` squash subject, a merge subject, or `/commits/<sha>/pulls`) and each referenced issue.
+1. `git log -L <start>,<end>:<file>` — every commit that touched exactly those lines, renames and line drift handled by git.
+2. `git show -s --format=%B <sha>` — the commit body, for `Fixes #123` references.
+3. GitHub API — the PR (from a `(#412)` squash subject, a merge subject, or `/commits/<sha>/pulls`) and each referenced issue.
 4. A deterministic summary plus a `confidence` value. Nothing is invented: with no PR, the `why` is exactly the commit subject.
 
 Without `GITHUB_TOKEN` it still works on git data alone and says so in `warnings`; pass `--anonymous` to query the public API instead, which is enough for a handful of commits but capped at 60 requests/hour. With a token it caches responses in `.rewind-cache/` for 7 days, and stops early (with `partial: true`) rather than dying when the rate limit or auth fails.
