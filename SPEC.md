@@ -97,7 +97,9 @@ Deterministic, no model call: PR title if present else commit subject; append is
       "issues": [{ "number": 87, "title": "", "state": "closed", "url": "" }]
     }
   ],
-  "origins": [],
+  "origins": [
+    { "line": 40, "text": "const x = 1;", "sha": "a1b2c3d...", "short_sha": "a1b2c3d", "committed_at": "2025-03-04T10:00:00Z", "subject": "fix(auth): refresh cookie on 401 (#412)" }
+  ],
   "partial": false,
   "warnings": []
 }
@@ -113,9 +115,12 @@ Stable field names, `schema` string for versioning. JSON is the source of truth;
 4. Markdown render (`REWIND.md`), snapshot tests. \u2714
 5. GitHub enrichment with mocked fetch, cache, rate-limit degradation. \u2714
 6. README with real example output + the `AGENTS.md` snippet. Partially: README yes, `AGENTS.md` snippet still to add.
+7. Noise classification: `noise` flag, collapsed to one line in Markdown, `--include-noise` for the full block. \u2714
+8. Pickaxe `origins`: per-line first appearance via `git log -S`, cached per unique line text. \u2714
 
 ## Known limitations
 
 - Line numbers drift across commits; hunks are reported as git shows them and the `line_shift` field is not emitted in v1.
 - `git log -L` does not follow renames; pass the current path.
-- Pickaxe (`git log -S`) `origins` is in the contract but not populated yet.
+- `origins` is populated with the pickaxe, which reports where a string's occurrence count changed: a line deleted and re-added later points at the deletion, so treat it as a close approximation, not proof. Blank lines and lines under 4 characters are skipped, and at most 60 distinct lines are looked up per run.
+- `noise` is a subject pattern, not a diff analysis: `Meta tweaks` that genuinely changed behaviour is still flagged noise, which is why the JSON keeps it and Markdown only compresses it.

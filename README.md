@@ -37,6 +37,7 @@ Options:
 | `--json` | print JSON instead of Markdown |
 | `--token <token>` | GitHub token (default: `$GITHUB_TOKEN`) |
 | `--anonymous` | query the public GitHub API when no token is set (60 requests/hour) |
+| `--include-noise` | show meta commits in full instead of one line each |
 | `--max-commits <n>` | keep only the newest `n` commits (default: 200) |
 | `-h`, `--help` | show help |
 
@@ -59,6 +60,18 @@ Confidence: high
 
 `confidence` is `high` when both a PR and a linked issue were found, `medium` when only the PR was found, and `low` for git-only data.
 
+## Noise and first appearances
+
+Long histories are full of `Meta tweaks` and `Require Node.js 8` commits that moved lines without explaining them. A commit is marked `noise: true` when it has no PR, no linked issue, and a maintenance-looking subject; the JSON keeps every entry, and the Markdown collapses noise to a one-line list under *Other commits*. `--include-noise` renders them in full.
+
+The report also ends with **where these lines first appeared**: for each line in the range, the oldest commit where the pickaxe (`git log -S <text>`) saw that text enter or leave the file. It answers the question `git log -L` cannot: this line has not been rewritten since 2019, it just moved.
+
+```markdown
+## Where these lines first appeared
+
+- line 5: `const line5 = "refreshed";` \u2014 c0c5d3f, 2025-03-04, "fix: refresh cookie (fixes #7)"
+```
+
 ## How it gets the "why"
 
 1. `git log -L <start>,<end>:<file>` \u2014 every commit that touched exactly those lines, renames and line drift handled by git.
@@ -78,6 +91,7 @@ Before editing a file, an agent can run `repo-rewind <file>:<range> --json` and 
 - `git log -L` does not follow renames across a range; pass the current path.
 - Line numbers drift between commits. Hunks are reported as git shows them; the `line_shift` field from the design is **not emitted** in v1.
 - Commit *authorship* claims are not verified; every entry links a source you can click.
+- `origins` is approximate: the pickaxe reports where a string's occurrence count changed, so a line that was deleted and later re-added points at the deletion. Lines shorter than 4 characters and blank lines are skipped.
 
 ## Tests
 
