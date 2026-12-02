@@ -14,7 +14,8 @@ import {
   repoRoot,
 } from './git.js';
 import { enrich, parseRemoteUrl } from './github.js';
-import { summarize } from './summarize.js';
+import { isNoise, summarize } from './summarize.js';
+import { findOrigins } from './origins.js';
 import { toJson, toMarkdown } from './render.js';
 
 export const HELP = [
@@ -34,6 +35,7 @@ export const HELP = [
   '  --json              print the JSON report instead of Markdown',
   '  --token <token>     GitHub token (default: $GITHUB_TOKEN)',
   '  --anonymous         query the public GitHub API when no token is set',
+  '  --include-noise     show meta commits in full instead of one line',
   '  --max-commits <n>   keep only the newest n commits (default: 200)',
   '  -h, --help          show this help',
   '',
@@ -49,6 +51,7 @@ export function parseArgv(argv, env = process.env) {
     md: false,
     json: false,
     anonymous: false,
+    includeNoise: false,
     token: env.GITHUB_TOKEN || null,
     maxCommits: 200,
     help: false,
@@ -84,6 +87,10 @@ export function parseArgv(argv, env = process.env) {
     }
     if (arg === '--anonymous') {
       opts.anonymous = true;
+      continue;
+    }
+    if (arg === '--include-noise') {
+      opts.includeNoise = true;
       continue;
     }
     if (VALUE_FLAGS.has(arg)) {
@@ -148,6 +155,8 @@ export async function run(argv, io = {}) {
 
     for (const entry of entries) entry.body = await commitBody(root, entry.sha);
 
+    const origins = await findOrigins(root, target.file, target.start, target.end);
+
     let remote = null;
     try {
       remote = parseRemoteUrl(await remoteOrigin(root));
@@ -173,13 +182,17 @@ export async function run(argv, io = {}) {
       warnings.push('GITHUB_TOKEN not set; skipping PR and issue lookup (git-only output)');
     }
 
-    for (const entry of entries) Object.assign(entry, summarize(entry));
+    for (const entry of entries) {
+      Object.assign(entry, summarize(entry));
+      entry.noise = isNoise(entry);
+    }
 
     const doc = toJson({
       repo: remote || {},
       target,
       head: await headSha(root).catch(() => null),
       entries,
+      origins,
       warnings,
       partial,
     });
@@ -188,10 +201,10 @@ export async function run(argv, io = {}) {
       await writeFile(path.resolve(root, opts.out), JSON.stringify(doc, null, 2) + '\n');
     }
     if (opts.md) {
-      await writeFile(path.join(root, 'REWIND.md'), toMarkdown(doc));
+      await writeFile(path.join(root, 'REWIND.md'), toMarkdown(doc, { includeNoise: opts.includeNoise }));
     }
     if (opts.json) stdout.write(JSON.stringify(doc, null, 2) + '\n');
-    else stdout.write(toMarkdown(doc));
+    else stdout.write(toMarkdown(doc, { includeNoise: opts.includeNoise }));
 
     for (const warning of warnings) stderr.write('repo-rewind: warning: ' + warning + '\n');
     return 0;

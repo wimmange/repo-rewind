@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { summarize } from '../src/summarize.js';
+import { isNoise, summarize } from '../src/summarize.js';
 import { toJson, toMarkdown } from '../src/render.js';
 
 const base = {
@@ -68,6 +68,78 @@ test('toJson keeps the stable contract shape', () => {
   assert.deepEqual(doc.entries[0].issues, []);
   assert.equal(doc.partial, true);
   assert.deepEqual(doc.warnings, ['one warning']);
+});
+
+test('isNoise flags maintenance subjects without a PR or issue', () => {
+  assert.equal(isNoise({ subject: 'Meta tweaks', pr: null, issues: [] }), true);
+  assert.equal(isNoise({ subject: 'Require Node.js 8', pr: null, issues: [] }), true);
+  assert.equal(isNoise({ subject: 'Minor refactoring', pr: null, issues: [] }), true);
+  assert.equal(isNoise({ subject: 'fix: refresh cookie', pr: null, issues: [] }), false);
+  assert.equal(isNoise({ subject: 'Meta tweaks', pr: { number: 1 }, issues: [] }), false);
+  assert.equal(
+    isNoise({ subject: 'Meta tweaks', pr: null, issues: [{ number: 2, title: 'x' }] }),
+    false,
+  );
+});
+
+test('toMarkdown collapses noise commits to one line unless asked for them', () => {
+  const entries = [
+    { ...base, why: base.subject, confidence: 'low', noise: false, pr: null, issues: [] },
+    {
+      ...base,
+      sha: 'c'.repeat(40),
+      subject: 'Meta tweaks',
+      why: 'Meta tweaks',
+      confidence: 'low',
+      noise: true,
+      pr: null,
+      issues: [],
+    },
+  ];
+  const doc = toJson({ target: { file: 'a.js', start: 1, end: 2 }, entries, warnings: [] });
+
+  const compact = toMarkdown(doc);
+  assert.match(compact, /Other commits/);
+  assert.match(compact, /- ccccccc \u2014 2025-03-04 \u2014 Meta tweaks/);
+  assert.equal(compact.match(/\*\*Why:\*\*/g).length, 1);
+
+  const full = toMarkdown(doc, { includeNoise: true });
+  assert.doesNotMatch(full, /Other commits/);
+  assert.equal(full.match(/\*\*Why:\*\*/g).length, 2);
+});
+
+test('toMarkdown lists where each line first appeared', () => {
+  const doc = toJson({
+    target: { file: 'a.js', start: 4, end: 5 },
+    entries: [],
+    origins: [
+      {
+        line: 4,
+        text: 'const x = 1;',
+        sha: 'd'.repeat(40),
+        short_sha: 'ddddddd',
+        committed_at: '2019-03-12T00:00:00Z',
+        subject: 'Require Node.js 8',
+      },
+    ],
+    warnings: [],
+  });
+  const markdown = toMarkdown(doc);
+  assert.match(markdown, /Where these lines first appeared/);
+  assert.match(markdown, /line 4: `const x = 1;`/);
+  assert.match(markdown, /ddddddd, 2019-03-12, "Require Node.js 8"/);
+});
+
+test('toJson carries noise and origins through the contract', () => {
+  const doc = toJson({
+    target: { file: 'a.js', start: 1, end: 1 },
+    entries: [{ ...base, noise: true, pr: null, issues: [] }],
+    origins: [{ line: 1, text: 'x', sha: 'e'.repeat(40), short_sha: 'eeeeeee' }],
+    warnings: [],
+  });
+  assert.equal(doc.entries[0].noise, true);
+  assert.equal(doc.origins[0].line, 1);
+  assert.equal(doc.origins[0].short_sha, 'eeeeeee');
 });
 
 test('toMarkdown handles an empty history', () => {

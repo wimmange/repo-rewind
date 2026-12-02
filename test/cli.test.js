@@ -35,6 +35,13 @@ test('run prints the JSON report for a good range', async () => {
   assert.match(doc.entries[1].subject, /refresh cookie/);
   assert.match(doc.entries[1].why, /refresh cookie/);
   assert.equal(doc.entries[1].confidence, 'low');
+  assert.equal(doc.entries[1].noise, false);
+  assert.deepEqual(
+    [...new Set(doc.origins.map((origin) => origin.line))],
+    [4, 5, 6],
+  );
+  const line5 = doc.origins.find((origin) => origin.line === 5);
+  assert.match(line5.subject, /refresh cookie/);
 });
 
 test('run exits 2 on a reversed range', async () => {
@@ -67,6 +74,26 @@ test('run writes --out and REWIND.md', async () => {
   const markdown = await readFile(join(dir, 'REWIND.md'), 'utf8');
   assert.match(markdown, /## Why these lines exist/);
   assert.match(markdown, /fix: refresh cookie/);
+});
+
+test('run collapses noise commits unless --include-noise is passed', async () => {
+  const dir = await makeSeededRepo();
+  const { commitIn } = await import('./helpers/repo.js');
+  const { appendFile } = await import('node:fs/promises');
+  await appendFile(join(dir, 'src', 'session.js'), 'const extra = 1;\n');
+  await commitIn(dir, 'Meta tweaks');
+
+  const compact = sink();
+  assert.equal(await run(['src/session.js:1-11', '--repo', dir], { stdout: compact, stderr: sink(), env: {} }), 0);
+  assert.match(compact.text(), /Other commits/);
+
+  const full = sink();
+  assert.equal(
+    await run(['src/session.js:1-11', '--repo', dir, '--include-noise'], { stdout: full, stderr: sink(), env: {} }),
+    0,
+  );
+  assert.doesNotMatch(full.text(), /Other commits/);
+  assert.match(full.text(), /Meta tweaks/);
 });
 
 test('run prints help', async () => {
