@@ -1,2 +1,88 @@
 # repo-rewind
-Reconstruct why a line of code exists: the commits, pull requests and issues behind it.
+
+Answer **why** a line of code exists, not just who last touched it.
+
+`git blame` tells you who changed a line and when. It almost never tells you why: the reasoning lives in the pull request, its body and the issues it closed. `repo-rewind` takes a `file:line-range`, walks the history of exactly those lines, and joins each commit to its pull request and linked issues.
+
+## Getting it
+
+```bash
+git clone git@github.com:wimmange/repo-rewind.git
+cd repo-rewind
+npm test
+```
+
+No dependencies to install: the tool and its tests run on Node 20+ and `git` alone.
+
+## Usage
+
+```bash
+# Print a Markdown report to stdout
+node src/cli.js src/auth/session.ts:40-58 --repo .
+
+# Write REWIND.md in the repository root and a JSON report next to it
+node src/cli.js src/auth/session.ts:40-58 --repo . --md --out rewind.json
+
+# Print the JSON report (stable contract, good for tools and AI agents)
+node src/cli.js src/auth/session.ts:40-58 --repo . --json
+```
+
+Options:
+
+| Flag | Meaning |
+| --- | --- |
+| `--repo <dir>` | repository to inspect (default: `.`) |
+| `--out <file>` | write the JSON report to a file |
+| `--md` | write `REWIND.md` in the repository root |
+| `--json` | print JSON instead of Markdown |
+| `--token <token>` | GitHub token (default: `$GITHUB_TOKEN`) |
+| `--anonymous` | query the public GitHub API when no token is set (60 requests/hour) |
+| `--max-commits <n>` | keep only the newest `n` commits (default: 200) |
+| `-h`, `--help` | show help |
+
+Exit codes: `0` ok, `1` git or IO error, `2` bad usage.
+
+## Example report
+
+```markdown
+### a1b2c3d \u2014 2025-03-04 \u2014 fix(auth): refresh cookie on 401 (#412)
+
+**Why:** Refresh cookie on 401 (fixes: "Session cookie not refreshed after login")
+
+- Author: Ada Lovelace <ada@example.com>
+- PR [412](https://github.com/acme/app/pull/412) \u2014 Refresh cookie on 401
+- Issue [87](https://github.com/acme/app/issues/87) \u2014 Session cookie not refreshed after login (closed)
+- Hunk `@@ -38,6 +38,9 @@`
+
+Confidence: high
+```
+
+`confidence` is `high` when both a PR and a linked issue were found, `medium` when only the PR was found, and `low` for git-only data.
+
+## How it gets the "why"
+
+1. `git log -L <start>,<end>:<file>` \u2014 every commit that touched exactly those lines, renames and line drift handled by git.
+2. `git show -s --format=%B <sha>` \u2014 the commit body, for `Fixes #123` references.
+3. GitHub API \u2014 the PR (from a `(#412)` squash subject, a merge subject, or `/commits/<sha>/pulls`) and each referenced issue.
+4. A deterministic summary plus a `confidence` value. Nothing is invented: with no PR, the `why` is exactly the commit subject.
+
+Without `GITHUB_TOKEN` it still works on git data alone and says so in `warnings`; pass `--anonymous` to query the public API instead, which is enough for a handful of commits but capped at 60 requests/hour. With a token it caches responses in `.rewind-cache/` for 7 days, and stops early (with `partial: true`) rather than dying when the rate limit or auth fails.
+
+## For AI coding agents
+
+Before editing a file, an agent can run `repo-rewind <file>:<range> --json` and read why the existing code is there. That is the point: an agent that knows why a line exists is far less likely to delete the invariant it protects.
+
+## What v1 does not do
+
+- No web UI, no knowledge graph, no embeddings.
+- `git log -L` does not follow renames across a range; pass the current path.
+- Line numbers drift between commits. Hunks are reported as git shows them; the `line_shift` field from the design is **not emitted** in v1.
+- Commit *authorship* claims are not verified; every entry links a source you can click.
+
+## Tests
+
+```bash
+npm test
+```
+
+The suite builds real temporary git repositories, so it needs `git` and Node 20+ and no network. GitHub enrichment is tested with a mocked `fetch`, so there is no live API call.
