@@ -2,7 +2,8 @@
 import process from 'node:process';
 import path from 'node:path';
 import { writeFile } from 'node:fs/promises';
-import { pathToFileURL } from 'node:url';
+import { realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { parseTarget, UsageError } from './lineRange.js';
 import {
   GitError,
@@ -19,7 +20,7 @@ import { findOrigins } from './origins.js';
 import { toJson, toMarkdown } from './render.js';
 
 export const HELP = [
-  'repo-rewind \u2014 why does this code exist?',
+  'repo-rewind — why does this code exist?',
   '',
   'Usage:',
   '  repo-rewind <file>:<lines> [options]',
@@ -214,9 +215,13 @@ export async function run(argv, io = {}) {
   }
 }
 
+// Compare resolved paths: `npm install -g` runs us through a symlink in bin/,
+// while import.meta.url already points at the real file, so comparing the raw
+// strings made an installed copy exit silently with no output.
 const invokedDirectly = (() => {
   try {
-    return Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href;
+    if (!process.argv[1]) return false;
+    return realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1]);
   } catch {
     return false;
   }

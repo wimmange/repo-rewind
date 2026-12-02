@@ -4,27 +4,35 @@ Answer **why** a line of code exists, not just who last touched it.
 
 `git blame` tells you who changed a line and when. It almost never tells you why: the reasoning lives in the pull request, its body and the issues it closed. `repo-rewind` takes a `file:line-range`, walks the history of exactly those lines, and joins each commit to its pull request and linked issues.
 
-## Getting it
+## Install
+
+Needs Node 20+ and `git`. There is nothing else to download.
 
 ```bash
-git clone git@github.com:wimmange/repo-rewind.git
+git clone https://github.com/wimmange/repo-rewind.git
 cd repo-rewind
-npm test
+npm install -g .
 ```
 
-No dependencies to install: the tool and its tests run on Node 20+ and `git` alone.
+That puts `repo-rewind` on your PATH, so you can run it from inside any repository:
+
+```bash
+repo-rewind src/auth/session.ts:40-58 --repo .
+```
+
+Other ways in: `npm link` from the clone does the same without copying the files (handy while changing the tool), `node src/cli.js <file>:<lines>` runs it straight from a checkout, and `npx github:wimmange/repo-rewind <file>:<lines>` runs it with no install at all.
 
 ## Usage
 
 ```bash
 # Print a Markdown report to stdout
-node src/cli.js src/auth/session.ts:40-58 --repo .
+repo-rewind src/auth/session.ts:40-58 --repo .
 
 # Write REWIND.md in the repository root and a JSON report next to it
-node src/cli.js src/auth/session.ts:40-58 --repo . --md --out rewind.json
+repo-rewind src/auth/session.ts:40-58 --repo . --md --out rewind.json
 
 # Print the JSON report (stable contract, good for tools and AI agents)
-node src/cli.js src/auth/session.ts:40-58 --repo . --json
+repo-rewind src/auth/session.ts:40-58 --repo . --json
 ```
 
 Options:

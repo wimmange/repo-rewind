@@ -1,6 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { mkdtemp, readFile, symlink } from 'node:fs/promises';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
+import process from 'node:process';
 import { join } from 'node:path';
 import { run, parseArgv } from '../src/cli.js';
 import { makeSeededRepo } from './helpers/repo.js';
@@ -94,6 +99,15 @@ test('run collapses noise commits unless --include-noise is passed', async () =>
   );
   assert.doesNotMatch(full.text(), /Other commits/);
   assert.match(full.text(), /Meta tweaks/);
+});
+
+test('runs when invoked through a symlink, the way an installed bin does', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'rw-bin-'));
+  const target = fileURLToPath(new URL('../src/cli.js', import.meta.url));
+  const link = join(dir, 'repo-rewind');
+  await symlink(target, link);
+  const { stdout } = await promisify(execFile)(process.execPath, [link, '--help']);
+  assert.match(stdout, /Usage:/);
 });
 
 test('run prints help', async () => {
