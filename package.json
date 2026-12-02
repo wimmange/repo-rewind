@@ -1,0 +1,32 @@
+{
+  "name": "repo-rewind",
+  "version": "0.1.0",
+  "description": "Reconstruct why a line of code exists: commits, pull requests and issues.",
+  "type": "module",
+  "bin": {
+    "repo-rewind": "./src/cli.js"
+  },
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test",
+    "start": "node src/cli.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wimmange/repo-rewind.git"
+  },
+  "keywords": [
+    "git",
+    "blame",
+    "history",
+    "archaeology",
+    "cli"
+  ],
+  "license": "MIT"
+}
