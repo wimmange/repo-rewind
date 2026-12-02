@@ -85,6 +85,8 @@ Without `GITHUB_TOKEN` it still works on git data alone and says so in `warnings
 
 Before editing a file, an agent can run `repo-rewind <file>:<range> --json` and read why the existing code is there. That is the point: an agent that knows why a line exists is far less likely to delete the invariant it protects.
 
+[`AGENTS.md`](AGENTS.md) in this repo has the short version, plus a snippet to copy into your own project's agent instructions.
+
 ## What v1 does not do
 
 - No web UI, no knowledge graph, no embeddings.

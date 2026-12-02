@@ -119,7 +119,7 @@ Stable field names, `schema` string for versioning. JSON is the source of truth;
 3. JSON output contract + `--out`, snapshot tests. ✔
 4. Markdown render (`REWIND.md`), snapshot tests. ✔
 5. GitHub enrichment with mocked fetch, cache, rate-limit degradation. ✔
-6. README with real example output + the `AGENTS.md` snippet. Partially: README yes, `AGENTS.md` snippet still to add.
+6. README with real example output + the `AGENTS.md` snippet. ✔
 7. Noise classification: `noise` flag, collapsed to one line in Markdown, `--include-noise` for the full block. ✔
 8. Pickaxe `origins`: per-line first appearance via `git log -S`, cached per unique line text. ✔
 
