@@ -110,3 +110,7 @@ npm test
 ```
 
 The suite builds real temporary git repositories, so it needs `git` and Node 20+ and no network. GitHub enrichment is tested with a mocked `fetch`, so there is no live API call.
+
+## License
+
+MIT — Copyright © 2026 [Wim Mangé](https://github.com/wimmange). See [LICENSE](LICENSE).
